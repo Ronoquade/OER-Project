@@ -1,0 +1,88 @@
+{
+  "course_code": "HIST 2111",
+  "term": null,
+  "syllabus_info": {
+    "course_code": "HIST 2111",
+    "title": "HIST 2111 - Course Syllabus",
+    "description": "Syllabus information for HIST 2111. Note: Website requires JavaScript rendering.",
+    "url": "https://ggc.simplesyllabus.com",
+    "instructor": "",
+    "source": "GGC Simple Syllabus (requires manual access)",
+    "note": "This site uses Angular/JavaScript. Consider using Selenium for full scraping."
+  },
+  "resources_found": 1,
+  "resources_evaluated": 1,
+  "evaluated_resources": [
+    {
+      "resource": {
+        "title": "U.S. History - OpenStax",
+        "description": "Comprehensive U.S. History textbook covering from pre-Columbian times to present. Suitable for HIST 2111.",
+        "url": "https://openstax.org/details/books/us-history",
+        "license": "CC BY",
+        "author": "OpenStax",
+        "source": "OpenStax",
+        "query": "HIST 2111"
+      },
+      "relevance_explanation": "Directly relevant to HIST 2111 - matches course subject",
+      "llm_evaluation": {},
+      "rubric_evaluation": {
+        "criteria_evaluations": {
+          "Open License": {
+            "criterion": "Open License",
+            "score": 5,
+            "explanation": "Resource has an open license: CC BY",
+            "evidence": []
+          },
+          "Content Quality": {
+            "criterion": "Content Quality",
+            "score": 4.0,
+            "explanation": "OpenStax provides peer-reviewed, high-quality textbooks.",
+            "evidence": []
+          },
+          "Accessibility": {
+            "criterion": "Accessibility",
+            "score": 3,
+            "explanation": "Accessibility information not explicitly provided. Requires manual review.",
+            "evidence": []
+          },
+          "Relevance to Course": {
+            "criterion": "Relevance to Course",
+            "score": 3.5,
+            "explanation": "OpenStax textbooks are comprehensive and generally relevant to course topics.",
+            "evidence": []
+          },
+          "Currency/Up-to-date": {
+            "criterion": "Currency/Up-to-date",
+            "score": 3,
+            "explanation": "Publication date information not available. Requires manual verification.",
+            "evidence": []
+          },
+          "Pedagogical Value": {
+            "criterion": "Pedagogical Value",
+            "score": 3,
+            "explanation": "Pedagogical value assessment requires content review.",
+            "evidence": []
+          },
+          "Technical Quality": {
+            "criterion": "Technical Quality",
+            "score": 4,
+            "explanation": "Resource has accessible URL.",
+            "evidence": []
+          }
+        },
+        "overall_score": 3.642857142857143,
+        "summary": "Overall Quality Score: 3.6/5.0\n\nCriterion Scores:\n- Open License: 5/5\n- Content Quality: 4.0/5\n- Accessibility: 3/5\n- Relevance to Course: 3.5/5\n- Currency/Up-to-date: 3/5\n- Pedagogical Value: 3/5\n- Technical Quality: 4/5\n"
+      },
+      "license_check": {
+        "has_open_license": true,
+        "license_type": "cc by ",
+        "confidence": "high",
+        "evidence": "Found open license indicator: cc by ",
+        "details": "CC BY"
+      },
+      "integration_guidance": "✓ Open License Confirmed: cc by \n○ Moderate Quality Resource (Score: 3.6/5.0)\nResource URL: https://openstax.org/details/books/us-history\nConsider: Review the resource content to determine best integration approach for your specific course needs."
+    }
+  ],
+  "summary": "Found 1 evaluated OER resources.\n\nOpen Licensed Resources: 1/1\nAverage Quality Score: 3.6/5.0\n\nTop Recommended Resources:\n1. U.S. History - OpenStax (Score: 3.6/5.0)\n",
+  "processing_time_seconds": 5.075832843780518
+}

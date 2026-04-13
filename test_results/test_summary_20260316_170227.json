@@ -1,0 +1,76 @@
+{
+  "timestamp": "20260316_170227",
+  "courses_tested": [
+    {
+      "course_code": "ARTS 1100",
+      "status": "success",
+      "resources_found": 1,
+      "resources_evaluated": 1,
+      "elapsed_time": 7.300378322601318,
+      "results_file": "test_results\\ARTS_1100_20260316_170227.json"
+    },
+    {
+      "course_code": "ENGL 1101",
+      "status": "success",
+      "resources_found": 2,
+      "resources_evaluated": 2,
+      "elapsed_time": 5.343877792358398,
+      "results_file": "test_results\\ENGL_1101_20260316_170227.json"
+    },
+    {
+      "course_code": "ENGL 1102",
+      "status": "success",
+      "resources_found": 1,
+      "resources_evaluated": 1,
+      "elapsed_time": 5.285733938217163,
+      "results_file": "test_results\\ENGL_1102_20260316_170227.json"
+    },
+    {
+      "course_code": "HIST 2111",
+      "status": "success",
+      "resources_found": 1,
+      "resources_evaluated": 1,
+      "elapsed_time": 5.097785234451294,
+      "results_file": "test_results\\HIST_2111_20260316_170227.json"
+    },
+    {
+      "course_code": "HIST 2112",
+      "status": "success",
+      "resources_found": 1,
+      "resources_evaluated": 1,
+      "elapsed_time": 4.894898176193237,
+      "results_file": "test_results\\HIST_2112_20260316_170227.json"
+    },
+    {
+      "course_code": "ITEC 1001",
+      "status": "success",
+      "resources_found": 2,
+      "resources_evaluated": 2,
+      "elapsed_time": 4.642528533935547,
+      "results_file": "test_results\\ITEC_1001_20260316_170227.json"
+    },
+    {
+      "course_code": "BIOL 1101K",
+      "status": "success",
+      "resources_found": 2,
+      "resources_evaluated": 2,
+      "elapsed_time": 4.536983013153076,
+      "results_file": "test_results\\BIOL_1101K_20260316_170227.json"
+    },
+    {
+      "course_code": "BIOL 1102",
+      "status": "success",
+      "resources_found": 2,
+      "resources_evaluated": 2,
+      "elapsed_time": 6.298295497894287,
+      "results_file": "test_results\\BIOL_1102_20260316_170227.json"
+    }
+  ],
+  "summary": {
+    "total_courses": 8,
+    "successful": 8,
+    "failed": 0,
+    "total_resources_found": 12,
+    "total_resources_evaluated": 12
+  }
+}

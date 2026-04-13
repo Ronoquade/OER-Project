@@ -1,0 +1,88 @@
+{
+  "course_code": "ENGL 1102",
+  "term": null,
+  "syllabus_info": {
+    "course_code": "ENGL 1102",
+    "title": "ENGL 1102 - Course Syllabus",
+    "description": "Syllabus information for ENGL 1102. Note: Website requires JavaScript rendering.",
+    "url": "https://ggc.simplesyllabus.com",
+    "instructor": "",
+    "source": "GGC Simple Syllabus (requires manual access)",
+    "note": "This site uses Angular/JavaScript. Consider using Selenium for full scraping."
+  },
+  "resources_found": 1,
+  "resources_evaluated": 1,
+  "evaluated_resources": [
+    {
+      "resource": {
+        "title": "Writing and Literature - Open Textbook Library",
+        "description": "Literature and composition textbook for second-semester English courses. Suitable for ENGL 1102.",
+        "url": "https://open.umn.edu/opentextbooks/textbooks/writing-and-literature",
+        "license": "CC BY",
+        "author": "Various",
+        "source": "Open Textbook Library",
+        "query": "ENGL 1102"
+      },
+      "relevance_explanation": "Directly relevant to ENGL 1102 - matches course subject",
+      "llm_evaluation": {},
+      "rubric_evaluation": {
+        "criteria_evaluations": {
+          "Open License": {
+            "criterion": "Open License",
+            "score": 5,
+            "explanation": "Resource has an open license: CC BY",
+            "evidence": []
+          },
+          "Content Quality": {
+            "criterion": "Content Quality",
+            "score": 4.0,
+            "explanation": "Open Textbook Library provides quality open textbooks.",
+            "evidence": []
+          },
+          "Accessibility": {
+            "criterion": "Accessibility",
+            "score": 3,
+            "explanation": "Accessibility information not explicitly provided. Requires manual review.",
+            "evidence": []
+          },
+          "Relevance to Course": {
+            "criterion": "Relevance to Course",
+            "score": 3,
+            "explanation": "Relevance should be evaluated in context of specific course requirements.",
+            "evidence": []
+          },
+          "Currency/Up-to-date": {
+            "criterion": "Currency/Up-to-date",
+            "score": 3,
+            "explanation": "Publication date information not available. Requires manual verification.",
+            "evidence": []
+          },
+          "Pedagogical Value": {
+            "criterion": "Pedagogical Value",
+            "score": 3,
+            "explanation": "Pedagogical value assessment requires content review.",
+            "evidence": []
+          },
+          "Technical Quality": {
+            "criterion": "Technical Quality",
+            "score": 4,
+            "explanation": "Resource has accessible URL.",
+            "evidence": []
+          }
+        },
+        "overall_score": 3.5714285714285716,
+        "summary": "Overall Quality Score: 3.6/5.0\n\nCriterion Scores:\n- Open License: 5/5\n- Content Quality: 4.0/5\n- Accessibility: 3/5\n- Relevance to Course: 3/5\n- Currency/Up-to-date: 3/5\n- Pedagogical Value: 3/5\n- Technical Quality: 4/5\n"
+      },
+      "license_check": {
+        "has_open_license": true,
+        "license_type": "cc by ",
+        "confidence": "high",
+        "evidence": "Found open license indicator: cc by ",
+        "details": "CC BY"
+      },
+      "integration_guidance": "✓ Open License Confirmed: cc by \n○ Moderate Quality Resource (Score: 3.6/5.0)\nResource URL: https://open.umn.edu/opentextbooks/textbooks/writing-and-literature\nConsider: Review the resource content to determine best integration approach for your specific course needs."
+    }
+  ],
+  "summary": "Found 1 evaluated OER resources.\n\nOpen Licensed Resources: 1/1\nAverage Quality Score: 3.6/5.0\n\nTop Recommended Resources:\n1. Writing and Literature - Open Textbook Library (Score: 3.6/5.0)\n",
+  "processing_time_seconds": 5.261459112167358
+}
