@@ -9,12 +9,19 @@ import requests
 from playwright.sync_api import sync_playwright
 from bs4 import BeautifulSoup
 import re
+import os
 from typing import Any, Dict, List, Optional, Tuple
 import logging
 import json
 from urllib.parse import urlparse, urlunparse
+from dotenv import load_dotenv
+try:
+    from firecrawl import FirecrawlApp
+except Exception:
+    FirecrawlApp = None
 
 logger = logging.getLogger(__name__)
+load_dotenv()
 
 class SyllabusScraper:
     """Scraper for GGC Simple Syllabus"""
@@ -22,12 +29,29 @@ class SyllabusScraper:
     def __init__(self, base_url='https://ggc.simplesyllabus.com'):
         self.base_url = base_url
         self.max_results = 25
+        self.firecrawl_limit = 12
         self.session = requests.Session()
         self.session.headers.update({
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
             'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
             'Accept-Language': 'en-US,en;q=0.9'
         })
+        self.firecrawl_app = self._init_firecrawl_client()
+
+    def _init_firecrawl_client(self):
+        """Initialize Firecrawl only when key and client are available."""
+        api_key = os.getenv('FIRECRAWL_API_KEY', '').strip()
+        if not api_key:
+            return None
+        if FirecrawlApp is None:
+            logger.warning("FIRECRAWL_API_KEY is set but firecrawl client is unavailable")
+            return None
+
+        try:
+            return FirecrawlApp(api_key=api_key)
+        except Exception as e:
+            logger.warning(f"Failed to initialize Firecrawl client: {e}")
+            return None
 
     def _parse_course_code(self, course_code: str) -> Tuple[str, str, str]:
         """Return normalized subject/number and canonical code."""
@@ -168,6 +192,7 @@ class SyllabusScraper:
 
             # Collect from every strategy, then filter/rank globally.
             all_syllabi: List[Dict] = []
+            all_syllabi.extend(self._try_firecrawl_search(canonical_course, term))
             all_syllabi.extend(self._try_direct_search(subject, number, term))
             all_syllabi.extend(self._try_api_search(subject, number, term))
             all_syllabi.extend(self._try_browse_search(canonical_course, term))
@@ -197,6 +222,122 @@ class SyllabusScraper:
         except Exception as e:
             logger.error(f"Unexpected error in syllabus scraper: {e}")
             return []
+
+    def _try_firecrawl_search(self, course_code: str, term: Optional[str] = None) -> List[Dict]:
+        """Use Firecrawl search to discover syllabus pages from the configured URL."""
+        if not self.firecrawl_app:
+            return []
+
+        subject, number, canonical = self._parse_course_code(course_code)
+        if not canonical:
+            return []
+
+        term_fragment = f" {term}" if term else ""
+        query = (
+            f"site:{urlparse(self.base_url).netloc} {canonical} syllabus"
+            f"{term_fragment}"
+        )
+
+        try:
+            result = self.firecrawl_app.search(
+                query=query,
+                limit=self.firecrawl_limit,
+                scrape_options={'formats': ['markdown']}
+            )
+
+            data = []
+            if isinstance(result, dict):
+                data = result.get('data', [])
+            elif hasattr(result, 'get'):
+                data = result.get('data', [])
+            elif hasattr(result, 'data'):
+                data = getattr(result, 'data', [])
+
+            syllabi: List[Dict] = []
+            for item in data or []:
+                if not isinstance(item, dict):
+                    continue
+
+                url = (
+                    item.get('url')
+                    or item.get('sourceURL')
+                    or item.get('sourceUrl')
+                    or item.get('source')
+                    or ''
+                )
+                if not url:
+                    continue
+
+                parsed = urlparse(url)
+                if parsed.netloc and parsed.netloc.lower() != urlparse(self.base_url).netloc.lower():
+                    continue
+
+                metadata = item.get('metadata', {}) if isinstance(item.get('metadata', {}), dict) else {}
+                title = item.get('title') or metadata.get('title') or canonical
+                description = item.get('description') or item.get('markdown') or ''
+                if description:
+                    description = re.sub(r'\s+', ' ', description).strip()[:600]
+
+                syllabi.append({
+                    'course_code': canonical,
+                    'title': title,
+                    'url': self._normalize_url(url),
+                    'description': description,
+                    'instructor': '',
+                    'source': 'GGC Simple Syllabus (Firecrawl)'
+                })
+
+            if syllabi:
+                logger.info(f"Firecrawl found {len(syllabi)} syllabus candidates for {canonical}")
+                return syllabi
+
+            # Fallback: scrape the syllabus library URL directly when search index has no hits.
+            library_url = f"{self.base_url}/en-US/syllabus-library"
+            scraped = self._try_firecrawl_scrape_library(library_url, canonical)
+            if scraped:
+                return [scraped]
+
+            return []
+        except Exception as e:
+            logger.debug(f"Firecrawl search failed: {e}")
+            # Best effort fallback to direct page scrape even if search endpoint errors.
+            library_url = f"{self.base_url}/en-US/syllabus-library"
+            scraped = self._try_firecrawl_scrape_library(library_url, canonical)
+            if scraped:
+                return [scraped]
+            return []
+
+    def _try_firecrawl_scrape_library(self, library_url: str, canonical_course: str) -> Optional[Dict]:
+        """Scrape syllabus library page via Firecrawl and return a course-scoped candidate."""
+        try:
+            document = self.firecrawl_app.scrape(
+                library_url,
+                formats=['markdown'],
+                wait_for=3000
+            )
+            markdown = ''
+            if isinstance(document, dict):
+                markdown = document.get('markdown', '')
+            elif hasattr(document, 'get'):
+                markdown = document.get('markdown', '')
+            elif hasattr(document, 'markdown'):
+                markdown = getattr(document, 'markdown', '')
+
+            cleaned = re.sub(r'\s+', ' ', markdown or '').strip()
+            if not cleaned:
+                return None
+
+            return {
+                'course_code': canonical_course,
+                'title': f'{canonical_course} - Syllabus Library',
+                'url': self._normalize_url(library_url),
+                'description': cleaned[:700],
+                'instructor': '',
+                'source': 'GGC Simple Syllabus (Firecrawl)'
+            }
+        except Exception as e:
+            logger.debug(f"Firecrawl scrape fallback failed: {e}")
+            return None
     
     def _try_direct_search(self, subject: str, number: str, term: str = None) -> List[Dict]:
         """Try direct URL search"""

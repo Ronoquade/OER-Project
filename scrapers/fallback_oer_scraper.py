@@ -5,11 +5,69 @@ This source is intentionally broad. It returns known open resource hubs,
 subject-specific textbook links, and catalog search pages when ALG is sparse.
 """
 import re
+import logging
+import requests
 from typing import Dict, List, Optional, Tuple
+
+
+logger = logging.getLogger(__name__)
 
 
 class FallbackOERScraper:
     """Return broad, known OER resources when primary scraping is sparse."""
+
+    def __init__(self):
+        self.session = requests.Session()
+        self.session.headers.update({
+            'User-Agent': 'Mozilla/5.0'
+        })
+        self.url_timeout = 8
+        self.not_found_markers = [
+            'page not found',
+            'not found',
+            'no sources found',
+            'no found sources',
+            '404',
+        ]
+
+    def _url_is_live(self, url: str) -> bool:
+        """Return True when URL resolves to a valid page and is not an empty/no-source page."""
+        if not url or not re.match(r'^https?://', url, re.I):
+            return False
+
+        try:
+            head_response = self.session.head(url, allow_redirects=True, timeout=self.url_timeout)
+            if head_response.status_code >= 400 and head_response.status_code != 405:
+                return False
+        except Exception:
+            # Some hosts block HEAD; fall through to GET.
+            pass
+
+        try:
+            response = self.session.get(url, allow_redirects=True, timeout=self.url_timeout)
+            if response.status_code >= 400:
+                return False
+
+            content_type = (response.headers.get('Content-Type') or '').lower()
+            if 'text/html' in content_type:
+                snippet = (response.text or '')[:4000].lower()
+                if any(marker in snippet for marker in self.not_found_markers):
+                    return False
+
+            return True
+        except Exception:
+            return False
+
+    def _filter_live_resources(self, resources: List[Dict]) -> List[Dict]:
+        """Drop resources that resolve to dead pages or not-found placeholders."""
+        filtered: List[Dict] = []
+        for item in resources:
+            url = (item.get('url') or '').strip()
+            if not self._url_is_live(url):
+                logger.info(f"Skipping unavailable fallback resource: {url}")
+                continue
+            filtered.append(item)
+        return filtered
 
     def _score_resource(self, resource: Dict, subject: str, number: str, canonical: str) -> float:
         """Lightweight ranking so targeted resources beat broad catalog pages."""
@@ -626,4 +684,4 @@ class FallbackOERScraper:
         for item in ranked:
             item.pop('_fallback_score', None)
 
-        return ranked
+        return self._filter_live_resources(ranked)

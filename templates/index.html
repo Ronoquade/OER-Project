@@ -19,9 +19,18 @@
                 <form id="searchForm">
                     <div class="form-group">
                         <label for="courseCode">Course Code</label>
-                        <input type="text" id="courseCode" name="course_code" 
-                               placeholder="e.g., ENGL 1101" required>
-                        <small>Enter course code (e.g., ENGL 1101, HIST 2111, ITEC 1001)</small>
+                        <select id="courseCode" name="course_code" required>
+                            <option value="" disabled selected>Select a course</option>
+                            <option value="ARTS 1100">ARTS 1100</option>
+                            <option value="BIOL 1101K">BIOL 1101K</option>
+                            <option value="BIOL 1102">BIOL 1102</option>
+                            <option value="ENGL 1101">ENGL 1101</option>
+                            <option value="ENGL 1102">ENGL 1102</option>
+                            <option value="HIST 2111">HIST 2111</option>
+                            <option value="HIST 2112">HIST 2112</option>
+                            <option value="ITEC 1001">ITEC 1001</option>
+                        </select>
+                        <small>Select a course code from the list</small>
                     </div>
                     
                     <div class="form-group">

@@ -13,6 +13,7 @@ class Config:
     # Note: System works without API keys (uses fallback mode)
     OPENAI_API_KEY = os.getenv('OPENAI_API_KEY', '')
     ANTHROPIC_API_KEY = os.getenv('ANTHROPIC_API_KEY', '')
+    FIRECRAWL_API_KEY = os.getenv('FIRECRAWL_API_KEY', '')
     # If no API keys provided, system uses no-API mode automatically
     DEFAULT_LLM_PROVIDER = os.getenv('DEFAULT_LLM_PROVIDER', 'openai')
     env_model = os.getenv('DEFAULT_MODEL', 'gpt-4o')

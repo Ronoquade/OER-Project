@@ -1,14 +1,21 @@
 import requests
 from bs4 import BeautifulSoup
 import re
+import os
 from typing import Dict, List, Optional, Tuple
 import logging
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from urllib.parse import urlparse, parse_qsl, urlencode, urlunparse, quote_plus
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
+from dotenv import load_dotenv
+try:
+    from firecrawl import FirecrawlApp
+except Exception:
+    FirecrawlApp = None
 
 logger = logging.getLogger(__name__)
+load_dotenv()
 
 COURSE_SYNONYMS = {
     "ITEC 1101": ["computer science", "information systems", "intro to computing"],
@@ -24,6 +31,7 @@ SUBJECT_SYNONYMS = {
     "ARTS": ["arts", "visual arts", "creative arts"],
     "MATH": ["mathematics", "math", "calculus", "algebra"],
     "PHYS": ["physics", "physical science", "intro physics"],
+    "CHEM": ["chemistry", "chemical science", "intro to chemistry"],
 }
 
 STOP_WORDS = {
@@ -49,6 +57,23 @@ class ALGScraper:
         self.query_cache: Dict[str, List[Dict]] = {}
         self.detail_cache: Dict[str, Dict] = {}
         self.max_results = 30
+        self.firecrawl_limit = 10
+        self.firecrawl_app = self._init_firecrawl_client()
+
+    def _init_firecrawl_client(self):
+        """Initialize Firecrawl only when key and client are available."""
+        api_key = os.getenv('FIRECRAWL_API_KEY', '').strip()
+        if not api_key:
+            return None
+        if FirecrawlApp is None:
+            logger.warning("FIRECRAWL_API_KEY is set but firecrawl client is unavailable")
+            return None
+
+        try:
+            return FirecrawlApp(api_key=api_key)
+        except Exception as e:
+            logger.warning(f"Failed to initialize Firecrawl client: {e}")
+            return None
 
     # ----------------------------
     # QUERY EXPANSION
@@ -194,8 +219,12 @@ class ALGScraper:
         if cached is not None:
             return cached
 
-        all_results = []
+        all_results = self._search_with_firecrawl(query)
         seen_urls = set()
+        for r in all_results:
+            canonical = self._canonicalize_url(r.get('url', ''))
+            if canonical:
+                seen_urls.add(canonical)
 
         for page in range(1, max_pages + 1):
             page_results = self._search_single(query, page=page)
@@ -217,6 +246,68 @@ class ALGScraper:
 
         self.query_cache[cache_key] = all_results
         return all_results
+
+    def _search_with_firecrawl(self, query: str) -> List[Dict]:
+        """Use Firecrawl search to discover resource URLs before HTML scraping."""
+        if not self.firecrawl_app:
+            return []
+
+        try:
+            result = self.firecrawl_app.search(
+                query=query,
+                limit=self.firecrawl_limit,
+                scrape_options={'formats': ['markdown']}
+            )
+
+            data = []
+            if isinstance(result, dict):
+                data = result.get('data', [])
+            elif hasattr(result, 'get'):
+                data = result.get('data', [])
+            elif hasattr(result, 'data'):
+                data = getattr(result, 'data', [])
+
+            resources = []
+            for item in data or []:
+                if not isinstance(item, dict):
+                    continue
+
+                url = (
+                    item.get('url')
+                    or item.get('sourceURL')
+                    or item.get('sourceUrl')
+                    or item.get('source')
+                    or ''
+                )
+                title = item.get('title') or item.get('metadata', {}).get('title') or url
+                description = item.get('description') or item.get('markdown') or ''
+                if description:
+                    description = re.sub(r'\s+', ' ', description).strip()[:600]
+
+                if not url:
+                    continue
+
+                resource = {
+                    'title': title,
+                    'url': url,
+                    'description': description,
+                    'tags': [],
+                    'license': '',
+                    'published_date': '',
+                    'source': 'firecrawl',
+                    'query': query,
+                }
+                if self._is_valid_resource(resource):
+                    resources.append(resource)
+
+            if resources:
+                logger.info(f"Firecrawl found {len(resources)} results for query '{query}'")
+
+            return resources
+
+        except Exception as e:
+            logger.warning(f"Firecrawl search failed for '{query}': {e}")
+            return []
 
     def _search_single(self, query: str, page: int = 1) -> List[Dict]:
         try:

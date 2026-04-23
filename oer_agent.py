@@ -64,6 +64,81 @@ class OERAgent:
         url = (resource.get('url') or '').strip().lower()
         return url or title
 
+    def _filter_unavailable_resources(self, resources: List[Dict], stage: str) -> List[Dict]:
+        """Drop resources with dead URLs so they do not flow into evaluation/output."""
+        if not resources:
+            return []
+
+        filtered: List[Dict] = []
+        dropped = 0
+
+        for resource in resources:
+            if not isinstance(resource, dict):
+                dropped += 1
+                continue
+
+            url = (resource.get('url') or '').strip()
+            # Keep items without URL if they have a title; downstream may still enrich/fallback.
+            if not url:
+                if resource.get('title'):
+                    filtered.append(resource)
+                else:
+                    dropped += 1
+                continue
+
+            try:
+                if self.fallback_oer_scraper._url_is_live(url):
+                    filtered.append(resource)
+                else:
+                    dropped += 1
+            except Exception:
+                # If availability check fails unexpectedly, keep the resource to avoid data loss.
+                filtered.append(resource)
+
+        if dropped:
+            logger.info(f"Filtered out {dropped} unavailable resources during {stage}")
+
+        return filtered
+
+    def _filter_unavailable_identified(self, identified_resources: List[Dict], stage: str) -> List[Dict]:
+        """Drop identified resources whose embedded resource URL is unavailable."""
+        if not identified_resources:
+            return []
+
+        kept: List[Dict] = []
+        dropped = 0
+        for item in identified_resources:
+            if not isinstance(item, dict):
+                dropped += 1
+                continue
+
+            resource = item.get('resource', {})
+            if not isinstance(resource, dict):
+                dropped += 1
+                continue
+
+            url = (resource.get('url') or '').strip()
+            if not url:
+                # Keep if title exists; some entries may be enriched later.
+                if resource.get('title'):
+                    kept.append(item)
+                else:
+                    dropped += 1
+                continue
+
+            try:
+                if self.fallback_oer_scraper._url_is_live(url):
+                    kept.append(item)
+                else:
+                    dropped += 1
+            except Exception:
+                kept.append(item)
+
+        if dropped:
+            logger.info(f"Filtered out {dropped} unavailable identified resources during {stage}")
+
+        return kept
+
     def _merge_additional_resources(self, base_items: List[Dict], candidates: List[Dict], limit: int, course_code: str) -> List[Dict]:
         seen = {self._resource_identity(item.get('resource', {})) for item in base_items if isinstance(item, dict)}
         merged = list(base_items)
@@ -227,10 +302,12 @@ class OERAgent:
             logger.info("Step 2: Searching Open ALG Library...")
             search_query = f"{course_code} {syllabus_info.get('title', '')}"
             alg_resources = self._search_alg_with_validation(search_query, course_code)
+            alg_resources = self._filter_unavailable_resources(alg_resources, 'initial_alg_search')
             logger.info(f"ALG scraper found {len(alg_resources)} valid resources for query: {search_query}")
 
             if len(alg_resources) < 5:
                 alg_resources = self._combine_sparse_resources(course_code, term, syllabus_info, alg_resources)
+                alg_resources = self._filter_unavailable_resources(alg_resources, 'sparse_pool_merge')
                 logger.info(f"Combined sparse resource pool now has {len(alg_resources)} candidates")
             
             if not alg_resources:
@@ -238,6 +315,7 @@ class OERAgent:
                 # Try broader search
                 subject = course_code.split()[0] if ' ' in course_code else course_code
                 alg_resources = self._search_alg_with_validation(subject, course_code)
+                alg_resources = self._filter_unavailable_resources(alg_resources, 'broader_alg_search')
                 logger.info(f"Broader search found {len(alg_resources)} resources")
             
             # If scrapers return no resources, use LLM to suggest resources directly
@@ -248,9 +326,11 @@ class OERAgent:
                     logger.info(f"LLM suggested {len(alg_resources)} resources")
                     # Validate LLM suggestions
                     alg_resources = self._enrich_alg_resources(alg_resources, course_code)
+                    alg_resources = self._filter_unavailable_resources(alg_resources, 'llm_suggestions')
                 except Exception as e:
                     logger.warning(f"LLM suggestion failed: {e}. Using default suggestions.")
                     alg_resources = self._get_default_suggestions(course_code)
+                    alg_resources = self._filter_unavailable_resources(alg_resources, 'default_suggestions_after_llm_failure')
                     logger.info(f"Using {len(alg_resources)} default suggestions")
             
             # Final fallback - always ensure we have at least some resources
@@ -258,6 +338,7 @@ class OERAgent:
                 logger.warning("All methods failed. Creating minimal default resources.")
                 alg_resources = self._get_default_suggestions(course_code)
                 alg_resources = self._enrich_alg_resources(alg_resources, course_code)
+                alg_resources = self._filter_unavailable_resources(alg_resources, 'final_default_fallback')
                 logger.info(f"Created {len(alg_resources)} default resources as final fallback")
             
             # Step 3: Use LLM to identify most relevant resources (optional)
@@ -281,6 +362,11 @@ class OERAgent:
                     self.max_resources_to_evaluate,
                     course_code,
                 )
+
+            identified_resources = self._filter_unavailable_identified(
+                identified_resources,
+                'pre_evaluation',
+            )
             
             # If no identified resources but we have alg_resources, use them directly
             if not identified_resources and alg_resources:
